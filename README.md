@@ -13,8 +13,9 @@ web journal instead. Run it at most once a day.
 The journal login uses an email temporary code (no password). The script
 keeps the browser session in `~/.config/playwright-withings/auth.json`
 (mode 600). When the session has expired, it requests a new code and
-retrieves it through gmail-gas (`action: "withings_login_code"`), which
-only returns codes sent to the fixed Withings account address.
+retrieves it through the generic gmail-gas login code endpoint
+(`action: "login_code"`), passing the Withings code mail's sender,
+subject, and code phrase as match criteria.
 
 ## Config
 
@@ -22,8 +23,8 @@ Create `~/.config/playwright-withings/config.json` (mode 600) from
 `config.example.json`:
 
 - `email`: Withings account email
-- `gmailGasUrl` / `gmailGasToken`: gmail-gas endpoint and the dedicated
-  `WITHINGS_CODE_TOKEN` value
+- `loginCodeUrl` / `loginCodeToken`: gmail-gas endpoint and the dedicated
+  `LOGIN_CODE_TOKEN` value
 - `healthGasUrl` / `healthGasToken`: health-gas endpoint and the dedicated
   `WITHINGS_INGEST_TOKEN` value
 - `days`: how many days of measurements to fetch (default 7)

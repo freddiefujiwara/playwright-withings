@@ -1,1 +1,1 @@
-{"days":7,"email":"you@example.com","gmailGasToken":"REPLACE_ME","gmailGasUrl":"https://script.google.com/macros/s/REPLACE_ME/exec","healthGasToken":"REPLACE_ME","healthGasUrl":"https://script.google.com/macros/s/REPLACE_ME/exec"}
+{"days":7,"email":"you@example.com","healthGasToken":"REPLACE_ME","healthGasUrl":"https://script.google.com/macros/s/REPLACE_ME/exec","loginCodeToken":"REPLACE_ME","loginCodeUrl":"https://script.google.com/macros/s/REPLACE_ME/exec"}
