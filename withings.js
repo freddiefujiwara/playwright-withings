@@ -4,13 +4,13 @@
 // Fetch recent weight measurements from the Withings web journal and post
 // them to health-gas. Login uses the email temporary-code flow: when the
 // saved session has expired, this script requests a code and retrieves it
-// through gmail-gas (action "withings_login_code"). No password is used.
+// through gmail-gas (action "login_code"). No password is used.
 //
 // Config (default ~/.config/playwright-withings/config.json, mode 600):
 // {
 //   "email": "you@example.com",
-//   "gmailGasUrl": "https://script.google.com/macros/s/.../exec",
-//   "gmailGasToken": "...",
+//   "loginCodeUrl": "https://script.google.com/macros/s/.../exec",
+//   "loginCodeToken": "...",
 //   "healthGasUrl": "https://script.google.com/macros/s/.../exec",
 //   "healthGasToken": "...",
 //   "days": 7
@@ -24,6 +24,11 @@ const path = require('node:path');
 const { parseMeasurementText } = require('./lib/parse');
 
 const JOURNAL_URL = 'https://app.withings.com/';
+// Match criteria for the login code mail, passed to the generic
+// gmail-gas login_code endpoint (which knows nothing about Withings).
+const LOGIN_CODE_SENDER = 'community@email-ws.withings.com';
+const LOGIN_CODE_SUBJECT = 'Here is your temporary login code';
+const LOGIN_CODE_PHRASE = 'Or copy/paste this temporary login code:';
 const DEFAULT_CONFIG_DIR = path.join(os.homedir(), '.config', 'playwright-withings');
 
 function parseArgs(argv) {
@@ -44,7 +49,7 @@ function loadConfig() {
   const configPath = process.env.WITHINGS_CONFIG
     || path.join(DEFAULT_CONFIG_DIR, 'config.json');
   const config = JSON.parse(fs.readFileSync(configPath, 'utf8'));
-  for (const key of ['email', 'gmailGasUrl', 'gmailGasToken', 'healthGasUrl', 'healthGasToken']) {
+  for (const key of ['email', 'loginCodeUrl', 'loginCodeToken', 'healthGasUrl', 'healthGasToken']) {
     if (!config[key] || typeof config[key] !== 'string') {
       throw new Error(`config is missing ${key}`);
     }
@@ -73,10 +78,14 @@ const sleep = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); });
 async function fetchLoginCode(config, sinceIso) {
   const deadline = Date.now() + 120 * 1000;
   while (Date.now() < deadline) {
-    const result = await postJson(config.gmailGasUrl, {
-      action: 'withings_login_code',
-      token: config.gmailGasToken,
+    const result = await postJson(config.loginCodeUrl, {
+      action: 'login_code',
+      token: config.loginCodeToken,
       since: sinceIso,
+      recipient: config.email,
+      sender: LOGIN_CODE_SENDER,
+      subject: LOGIN_CODE_SUBJECT,
+      codePhrase: LOGIN_CODE_PHRASE,
     });
     if (result && result.ok && typeof result.code === 'string' && result.code) {
       return result.code;
