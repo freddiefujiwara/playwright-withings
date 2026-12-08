@@ -91,3 +91,44 @@ setup() {
   run node --check "$script_dir/withings.js"
   [ "$status" -eq 0 ]
 }
+
+@test "parses component masses shown as percentages" {
+  run node -e '
+    const { parseMeasurementText } = require(process.argv[1] + "/lib/parse");
+    const text = [
+      "Weight",
+      "80.0",
+      "kg",
+      "BMI",
+      "28.0",
+      "Fat mass",
+      "25.0",
+      "%",
+      "Visceral Fat",
+      "--",
+      "Lean mass",
+      "75.0",
+      "%",
+      "Water mass",
+      "55.0",
+      "%",
+      "Bone mass",
+      "4.0",
+      "%",
+      "Muscle mass",
+      "70.0",
+      "%",
+      "2 Jan 2026 19:30",
+    ].join("\n");
+    console.log(JSON.stringify(parseMeasurementText(text)));
+  ' "$script_dir"
+  [ "$status" -eq 0 ]
+  [[ "$output" == *'"weight_kg":80'* ]]
+  [[ "$output" == *'"body_fat_percent":25'* ]]
+  [[ "$output" == *'"fat_mass_kg":20'* ]]
+  [[ "$output" == *'"lean_mass_kg":60'* ]]
+  [[ "$output" == *'"body_water_kg":44'* ]]
+  [[ "$output" == *'"bone_mass_kg":3.2'* ]]
+  [[ "$output" == *'"muscle_mass_kg":56'* ]]
+  [[ "$output" != *'visceral_fat_level'* ]]
+}
