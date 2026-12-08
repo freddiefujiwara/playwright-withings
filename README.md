@@ -2,7 +2,10 @@
 
 Fetches recent weight measurements from the Withings web journal
 (app.withings.com) with Playwright and posts them to health-gas, which
-stores them in the `withings_measurements` sheet.
+stores them in the `body_composition` sheet. The journal shows
+component masses (fat / lean / water / bone / muscle) as a percentage
+of body weight; the parser converts them to kg and also records the
+fat-mass percentage as `body_fat_percent`.
 
 The official Withings API requires a Withings+ subscription for data
 sharing on accounts created after 2026-10-12, so this uses the logged-in
