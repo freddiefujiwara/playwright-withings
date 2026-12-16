@@ -31,6 +31,15 @@ const LOGIN_CODE_SUBJECT = 'Here is your temporary login code';
 const LOGIN_CODE_PHRASE = 'Or copy/paste this temporary login code:';
 const DEFAULT_CONFIG_DIR = path.join(os.homedir(), '.config', 'playwright-withings');
 
+// Timestamped, secret-free progress log. The wrapper redirects stdout and
+// stderr into the log file, so these lines show which login path a run took
+// (saved session reused, or a temporary code requested) and when. Event
+// names are fixed strings only: never log the email address, the code,
+// tokens, cookies, or health data here.
+function logEvent(event) {
+  console.log(`${new Date().toISOString()} withings: ${event}`);
+}
+
 function parseArgs(argv) {
   const args = { dryRun: false, debugStructure: false, days: null };
   for (let i = 0; i < argv.length; i += 1) {
@@ -131,11 +140,16 @@ async function login(page, config) {
   // Slightly in the past to tolerate clock skew between this host and GAS.
   const sinceIso = new Date(Date.now() - 5000).toISOString();
   await emailInput.fill(config.email);
+  // Bracket the code request so a code mail's arrival time can be matched
+  // against this run: it should fall between these two lines.
+  logEvent('login_code_request_started');
   await page.getByRole('button', { name: /次へ|Next/ }).first().click();
 
   const codeInput = page.locator('input[name="code"]');
   await codeInput.waitFor({ state: 'visible', timeout: 30000 });
+  logEvent('login_code_request_submitted');
   const code = await fetchLoginCode(config, sinceIso);
+  logEvent('login_code_received');
   await dismissCookieBanner(page);
   await codeInput.fill(code);
   await page.getByRole('button', { name: /次へ|Next/ }).first().click();
@@ -144,6 +158,7 @@ async function login(page, config) {
     (url) => url.hostname === 'app.withings.com' || url.hostname === 'healthmate.withings.com',
     { timeout: 30000 },
   );
+  logEvent('login_completed');
 }
 
 async function collectDetailUrls(page) {
@@ -223,13 +238,17 @@ async function main() {
     await page.waitForTimeout(4000);
 
     if (isLoginPage(new URL(page.url()))) {
+      logEvent('login_required');
       await login(page, config);
       await page.waitForTimeout(4000);
+    } else {
+      logEvent('session_reused');
     }
 
     fs.mkdirSync(path.dirname(config.statePath), { recursive: true, mode: 0o700 });
     await context.storageState({ path: config.statePath });
     fs.chmodSync(config.statePath, 0o600);
+    logEvent('session_saved');
 
     const detailUrls = await collectDetailUrls(page);
     if (args.debugStructure) {
@@ -290,6 +309,9 @@ async function main() {
 }
 
 main().catch((error) => {
-  console.error(`withings: ${error && error.message ? error.message : String(error)}`);
+  console.error(
+    `${new Date().toISOString()} withings: error: `
+    + `${error && error.message ? error.message : String(error)}`,
+  );
   process.exit(1);
 });
