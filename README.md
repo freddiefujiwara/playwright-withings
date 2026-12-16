@@ -20,6 +20,23 @@ retrieves it through the generic gmail-gas login code endpoint
 (`action: "login_code"`), passing the Withings code mail's sender,
 subject, and code phrase as match criteria.
 
+## Logging
+
+Each run logs timestamped, secret-free events (ISO 8601, UTC) so the login
+path can be checked afterwards in the wrapper's log file:
+
+- `session_reused`: the saved session was accepted, no code was requested.
+- `login_required`: the session had expired and login started.
+- `login_code_request_started` / `login_code_request_submitted`: the
+  temporary-code request was sent to Withings. A code mail belonging to
+  this run arrives between these two lines (or just after the second).
+- `login_code_received`: the code was retrieved through gmail-gas.
+- `login_completed`: login finished and the journal was reached.
+- `session_saved`: the browser session was written back to `auth.json`.
+
+The email address, the code itself, tokens, cookies, and health data are
+never logged.
+
 ## Config
 
 Create `~/.config/playwright-withings/config.json` (mode 600) from

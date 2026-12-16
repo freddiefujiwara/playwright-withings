@@ -132,3 +132,23 @@ setup() {
   [[ "$output" == *'"muscle_mass_kg":56'* ]]
   [[ "$output" != *'visceral_fat_level'* ]]
 }
+
+@test "login path events are logged" {
+  for event in session_reused login_required \
+      login_code_request_started login_code_request_submitted \
+      login_code_received login_completed session_saved; do
+    run grep -F "logEvent('$event');" "$script_dir/withings.js"
+    [ "$status" -eq 0 ]
+  done
+}
+
+@test "log events carry only fixed event names" {
+  # Every logEvent call must pass a fixed event name and nothing else, so
+  # no email address, code, token, or health data can reach the log.
+  run grep -Ec "logEvent\\('[a-z_]+'\\);" "$script_dir/withings.js"
+  [ "$status" -eq 0 ]
+  [ "$output" -eq 7 ]
+  run grep -Ec '^[[:space:]]*logEvent\(' "$script_dir/withings.js"
+  [ "$status" -eq 0 ]
+  [ "$output" -eq 7 ]
+}
