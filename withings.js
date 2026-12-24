@@ -265,6 +265,8 @@ async function main() {
 
     const cutoff = Date.now() - days * 24 * 60 * 60 * 1000;
     const byMeasuredAt = new Map();
+    let parsedCount = 0;
+    let latestParsedAt = null;
     for (const url of detailUrls.slice(0, 60)) {
       await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 60000 });
       await page.waitForTimeout(2500);
@@ -274,6 +276,10 @@ async function main() {
       }
       const measurement = parseMeasurementText(text);
       if (!measurement) continue;
+      parsedCount += 1;
+      if (!latestParsedAt || measurement.measured_at > latestParsedAt) {
+        latestParsedAt = measurement.measured_at;
+      }
       if (Date.parse(measurement.measured_at) < cutoff) continue;
       byMeasuredAt.set(measurement.measured_at, measurement);
     }
@@ -281,7 +287,19 @@ async function main() {
     const measurements = [...byMeasuredAt.values()]
       .sort((a, b) => a.measured_at.localeCompare(b.measured_at));
     if (measurements.length === 0) {
-      throw new Error('no measurements could be parsed from the journal');
+      if (parsedCount === 0) {
+        throw new Error('no measurements could be parsed from the journal');
+      }
+      // Measurements exist but all are older than the window (e.g. no
+      // weigh-in for over a week). That is not a failure: report ok with
+      // zero fetched so no failure notification is sent.
+      console.log(JSON.stringify({
+        ok: true,
+        fetched: 0,
+        latest: latestParsedAt,
+        note: `no measurements within the last ${days} days`,
+      }));
+      return;
     }
 
     if (args.dryRun) {
